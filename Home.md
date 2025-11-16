@@ -4,7 +4,7 @@
 
 ## Navigation
 
-- Architecture
+- [Architecture](Architecture)
 - Documentation
 
 ## Usage
