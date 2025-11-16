@@ -5,7 +5,7 @@
 ## Navigation
 
 - [Architecture](Architecture)
-- Documentation
+- [Documentation](Documentation)
 
 ## Usage
 
