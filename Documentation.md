@@ -112,7 +112,69 @@ Loads environment variables, connects to the database, parses the Foremost outpu
 
 # models/
 
+## base.py
+
+Provides the SQLAlchemy declarative base for defining ORM models.
+
 ## duplicate.py
+
+Defines the ORM models for storing duplicate file groups in the database.
+
+This module provides two main classes:
+
+1. DuplicateGroup: Represents a group of files that share the same hash,
+   effectively capturing all duplicates across one or multiple images.
+2. DuplicateMember: Association table linking files to their duplicate group,
+   implementing a many-to-many relationship between File and DuplicateGroup.
+
+The design avoids storing redundant pairwise duplicates, instead
+grouping duplicates together, which simplifies queries and reporting.
+
+### duplicate_group_image_association
+
+```python
+duplicate_group_image_association
+```
+
+### DuplicateGroup
+
+```python
+class DuplicateGroup(Base)
+```
+
+ORM model for a group of duplicate files.
+
+Each DuplicateGroup represents a set of files that share the same hash.
+A DuplicateGroup can be linked to multiple images via a Many-to-Many
+relationship, allowing cross-image duplicate tracking.
+
+**Attributes**:
+
+- `id` _int_ - Primary key of the duplicate group.
+- `file_hash` _str_ - Hash value shared by all files in this group.
+- `members` _List[DuplicateMember]_ - Association entries linking files to this group.
+- `members_files` _List[File]_ - All File objects in this group, accessible
+  via the DuplicateMember association. viewonly=True ensures changes
+  are managed via DuplicateMember.
+- `images` _List[Image]_ - All Image objects containing files in this group.
+  Managed via the Many-to-Many association table `duplicate_group_image_association`.
+
+### DuplicateMember 
+
+```python
+class DuplicateMember(Base)
+```
+
+Association table linking files to duplicate groups.
+
+Each entry represents one file being a member of a duplicate group.
+
+**Attributes**:
+
+- `group_id` _int_ - Foreign key to DuplicateGroup.id.
+- `file_id` _int_ - Foreign key to File.id.
+- `group` _DuplicateGroup_ - Relationship back to the duplicate group.
+- `file` _File_ - Relationship back to the File object.
 
 ## file.py
 
@@ -233,7 +295,81 @@ memory-efficient and performant for cross-image duplicate searches.
 - `file` _File_ - Relationship back to the File object.
 - `image` _Image_ - Relationship back to the Image object.
 
-## Image
+## image.py
+
+Defines the ORM model for storing forensic images processed by Foremost.
+
+Each image record stores metadata about the image file itself and
+information about the Foremost scan, including version, scan timestamps
+and the number of files recovered.
+
+### Image
+
+```python
+class Image(Base)
+```
+
+Represents a forensic image in the database.
+
+This class stores all metadata related to a source image that was parsed
+by Foremost, including file counts, timestamps, and tool versions. It also
+manages relationships to carved files, their minimal hash entries, and any
+duplicate groups associated with this image.
+
+**Attributes**:
+
+- `id` _int_ - Primary key.
+- `image_name` _str | None_ - Name of the image.
+- `image_size` _int | None_ - Size of the image in bytes.
+- `exiftool_version` _str | None_ - Version of EXIFTool used.
+- `original_output_dir` _str | None_ - Original Foremost output directory.
+- `foremost_version` _str | None_ - Version of Foremost used.
+- `foremost_scan_start` _datetime | None_ - Start timestamp of the Foremost scan.
+- `foremost_scan_end` _datetime | None_ - End timestamp of the Foremost scan.
+- `foremost_files_total` _int | None_ - Total number of files recovered by Foremost.
+- `files` _List[File]_ - All File objects carved from this image.
+  Cascade ensures that deleting an Image deletes its Files and
+  related DuplicateMember entries automatically.
+- `hash_entries` _List[FileHash]_ - Minimal hash entries for all Files,
+  used for efficient duplicate detection.
+- `duplicate_groups` _List[DuplicateGroup]_ - All DuplicateGroups that
+  contain files from this image. Managed via the
+  Many-to-Many association table `duplicate_group_image_association`.
+
+#### validate\_image\_name
+
+```python
+@validates('image_name')
+def validate_image_name(key, value)
+```
+
+#### validate\_exiftool\_version
+
+```python
+@validates('exiftool_version')
+def validate_exiftool_version(key, value)
+```
+
+#### validate\_original\_output\_dir
+
+```python
+@validates('original_output_dir')
+def validate_original_output_dir(key, value)
+```
+
+#### validate\_foremost\_invocation
+
+```python
+@validates('foremost_invocation')
+def validate_foremost_invocation(key, value)
+```
+
+#### validate\_foremost\_version
+
+```python
+@validates('foremost_version')
+def validate_foremost_version(key, value)
+```
 
 # parser/
 
