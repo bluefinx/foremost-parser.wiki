@@ -373,4 +373,51 @@ def validate_foremost_version(key, value)
 
 # parser/
 
+## audit_file.py
+
+## duplicates.py
+
+Provides functions to detect duplicate files based on their SHA-256 hashes
+and store the duplicate relationships in the database.
+
+The module handles:
+
+- Intra-image duplicate detection: compares files within the same image.
+- Cross-image duplicate detection (planned): compares files across all images.
+- Creation of DuplicateGroup entries for each hash shared by multiple files.
+- Linking DuplicateGroups to images via an association table.
+- Creation of DuplicateMember entries for each file in a group.
+
+### detect\_duplicates
+
+```python
+def detect_duplicates(session: Session, image_id: int, cross_image: bool)
+```
+
+Detects duplicate files based on their hashes and stores them in the database.
+
+Compares file hashes to identify duplicates within a single image
+or, optionally, across multiple images. It creates duplicate groups and links
+files to these groups in the database.
+
+**Arguments**:
+
+- `session` _Session_ - SQLAlchemy database session used to query and update records.
+- `image_id` _int_ - ID of the image whose files should be checked for duplicates.
+- `cross_image` _bool_ - If True, duplicates will be checked across all images;
+  if False, only within the given image.
+
+**Returns**:
+
+  None
+
+
+**Raises**:
+
+- `Exception` - If the database session is None or if an error occurs during duplicate detection.
+
+## indv_files.py
+
+
+
 # report/
